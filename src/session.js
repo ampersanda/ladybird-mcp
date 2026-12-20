@@ -215,7 +215,7 @@ export class Session extends EventEmitter {
   }
 }
 
-const toBidiCookie = cookie => ({
+export const toBidiCookie = cookie => ({
   name: cookie.name,
   value: { type: 'string', value: cookie.value },
   domain: cookie.domain,
@@ -279,7 +279,9 @@ const polyfills = {
       throw new LadybirdError('unable to set cookie', `Open a page on ${domain} first; Ladybird only sets cookies for an open page`);
     }
     const { name, value, path, httpOnly, secure, expiry, sameSite } = cookie;
-    const classic = { name, value: value.value, domain: cookie.domain, path, httpOnly, secure, expiry };
+    // A __Host- cookie is refused if it names a domain.
+    const ownHost = name.startsWith('__Host-');
+    const classic = { name, value: value.value, domain: ownHost ? undefined : cookie.domain, path, httpOnly, secure, expiry };
     if (sameSite && sameSite !== 'default') classic.sameSite = sameSite[0].toUpperCase() + sameSite.slice(1);
     await session.classic('POST', '/cookie', { cookie: classic }, tab.context);
     return { partitionKey: {} };

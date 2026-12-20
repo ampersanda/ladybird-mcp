@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
@@ -146,4 +149,32 @@ test('refuses file: URLs and reports failed navigations', async () => {
 test('starts again after being closed', async () => {
   await call('close');
   assert.match(await home(), /Page: Home/);
+});
+
+test('keeps cookies in the profile directory, and forgets cleared ones', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ladybird-mcp-'));
+  /** Runs tool calls in a server of its own, on the same profile. */
+  const run = async (...calls) => {
+    const own = new Client({ name: 'test', version: '0' });
+    await own.connect(new StdioClientTransport({
+      command: process.execPath, args: ['src/mcp.js', '--profile-path', dir], cwd: root, env: process.env,
+    }));
+    for (const [name, args] of calls) {
+      const { content, isError } = await own.callTool({ name: `browser_${name}`, arguments: args });
+      assert.ok(!isError, content[0].text);
+    }
+    await own.close();
+  };
+  const two = ['navigate', { url: `${fixture.url}two` }];
+  try {
+    await run(two, ['cookies', { action: 'set', name: 'login', value: 'me', httpOnly: true }]);
+    assert.equal(statSync(join(dir, 'ladybird-mcp-cookies.json')).mode & 0o777, 0o600);
+    await run(two);
+    assert.match(fixture.seen.cookie, /login=me/);
+    await run(two, ['cookies', { action: 'clear' }]);
+    await run(two);
+    assert.doesNotMatch(fixture.seen.cookie ?? '', /login=/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

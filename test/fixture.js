@@ -25,10 +25,12 @@ const pages = {
 };
 
 export async function startFixture() {
+  const seen = { cookie: undefined };
   const server = createServer((request, response) => {
+    if (request.url === '/two') seen.cookie = request.headers.cookie;
     const page = pages[request.url];
     response.writeHead(page ? 200 : 404, { 'content-type': 'text/html', 'set-cookie': 'from=server' }).end(page);
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => (server.closeAllConnections(), server.close()) };
+  return { seen, url: `http://127.0.0.1:${server.address().port}/`, close: () => (server.closeAllConnections(), server.close()) };
 }

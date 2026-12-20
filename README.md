@@ -49,7 +49,7 @@ Ladybird starts on the first tool call with a temporary profile, headless unless
 | `--headed` | Show the browser window |
 | `--driver <path>` | Path to `ladybird-driver` |
 | `--profile <name>` | Use a named Ladybird profile |
-| `--profile-path <path>` | Keep localStorage and caches in this directory (not cookies, see below) |
+| `--profile-path <path>` | Keep logins (cookies), localStorage and caches in this directory |
 | `--viewport <WxH>` | Page size, `1280x720` by default |
 | `--timeout <ms>` | Limit for one action, `30000` by default |
 | `--output-dir <path>` | Where screenshots go when a filename is given |
@@ -120,7 +120,8 @@ Ladybird does not support these yet:
 - **More than one browser context.** A second `browser.newContext()` fails. Launch another browser instead.
 - **PDF export**, and locale, timezone, user agent or geolocation emulation. `colorScheme` and other media
   emulation is ignored with a warning.
-- **Saving cookies** while it is automated, even with a profile. Logins are lost on restart.
+- **Saving cookies** while it is automated. With `--profile-path` the MCP server keeps them itself; without it,
+  and with Playwright and Puppeteer, logins are lost on restart.
 - **Cookies of pages that are not open.** Open a page on the domain first.
 - **Isolated worlds.** Playwright and Puppeteer helper scripts share the page's JavaScript globals.
 - **Dialog types.** Every dialog is reported as an `alert`. Accepting, dismissing and answering work.
@@ -132,6 +133,8 @@ Playwright's `response.text()` can fail because the response body is missing.
 - Pages can contain text written to mislead the agent. Check what it does on sites that matter.
 - Without `--allow-files`, `file:` URLs and uploads from outside the working directory are refused.
   This guards against accidents. It is not a sandbox.
+- `--profile-path` holds your logins in `ladybird-mcp-cookies.json`, unencrypted and readable only by you. Do not share
+  or commit that directory.
 - `ladybird-bidi` listens on 127.0.0.1 only, on a random path, and refuses connections from web pages.
 
 ## Development

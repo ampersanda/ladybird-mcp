@@ -1,5 +1,7 @@
 // What the MCP tools do, in terms of tabs, element refs and page state.
-import { Session } from './session.js';
+import { join } from 'node:path';
+import { CookieJar } from './cookie-jar.js';
+import { Session, toBidiCookie } from './session.js';
 import { snapshotPage } from './snapshot.js';
 
 const HISTORY = 500;
@@ -23,6 +25,8 @@ const pushCapped = (list, item) => {
 
 export class Browser {
   #options;
+  /** Saved logins, when there is a profile directory to keep them in. */
+  #jar;
   #launching;
   #session;
   #tab;
@@ -33,6 +37,7 @@ export class Browser {
 
   constructor(options = {}) {
     this.#options = { timeout: 30_000, viewport: { width: 1280, height: 720 }, ...options };
+    if (options.profilePath) this.#jar = new CookieJar(join(options.profilePath, 'ladybird-mcp-cookies.json'));
   }
 
   async #ready() {
@@ -47,6 +52,7 @@ export class Browser {
   async #launch() {
     const session = await Session.launch(this.#options);
     this.#session = session;
+    this.#jar?.reset();
     session.once('close', () => {
       if (this.#session !== session) return;
       this.#session = this.#launching = this.#tab = undefined;
@@ -188,7 +194,36 @@ export class Browser {
       throw new Error('file: URLs are off. Start ladybird-mcp with --allow-files to open local files.');
     }
     await this.#ready();
-    await this.#run('browsingContext.navigate', { context: this.#tab, url, wait: 'complete' });
+    const load = () => this.#run('browsingContext.navigate', { context: this.#tab, url, wait: 'complete' });
+    await load();
+    // Ladybird takes cookies only for the open page, so load it, put them back and load it again.
+    // A login can redirect over several sites; each gets its turn.
+    while (await this.#restoreCookies()) await load();
+  }
+
+  /** Puts saved cookies back for the open page. True if there were any. */
+  async #restoreCookies() {
+    const url = await this.#openUrl();
+    if (!this.#jar || !url) return false;
+    let restored = false;
+    for (const cookie of this.#jar.take(url)) {
+      // One the site no longer accepts must not stop the rest.
+      await this.#session.send('storage.setCookie', { cookie }).then(() => (restored = true), () => {});
+    }
+    return restored;
+  }
+
+  async #saveCookies() {
+    const url = this.#jar && !this.#session.dialog && (await this.#openUrl());
+    if (!url) return;
+    const cookies = await this.#session.classic('GET', '/cookie', undefined, this.#tab).catch(() => undefined);
+    if (cookies) this.#jar.update(url, cookies.map(toBidiCookie));
+  }
+
+  /** The open page's URL, if it is one that can have cookies. */
+  async #openUrl() {
+    const url = (await this.#contexts()).find(({ context }) => context === this.#tab)?.url;
+    return url?.startsWith('http') ? url : undefined;
   }
 
   async history(action) {
@@ -206,6 +241,7 @@ export class Browser {
     if (!tab) throw new Error('No tab is open. Use browser_tabs to open one.');
     if (tab.context !== this.#tab) await this.#useTab(tab.context);
 
+    await this.#saveCookies();
     this.#refs.clear();
     const title = (await this.#call(tab.context, () => document.title)).value;
     const sections = [`Page: ${title}\nURL: ${tab.url}${tabs.length > 1 ? `\nTabs: ${tabs.length} open (browser_tabs lists them)` : ''}`];
@@ -431,11 +467,13 @@ export class Browser {
     } else if (action === 'clear') {
       await session.send('storage.deleteCookies', cookie.name ? { filter: { name: cookie.name } } : {});
     }
+    await this.#saveCookies();
     const { cookies } = await session.send('storage.getCookies');
     return cookies.map(({ value, size, ...rest }) => ({ ...rest, value: value.value }));
   }
 
   async close() {
+    if (this.#session) await this.#saveCookies().catch(() => {});
     await this.#session?.close();
   }
 }

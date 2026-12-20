@@ -16,7 +16,7 @@ const HELP = `ladybird-mcp ${version}: MCP server (stdio) for the Ladybird brows
   --headed                Show the browser window
   --driver <path>         Path to ladybird-driver (or set LADYBIRD_DRIVER)
   --profile <name>        Use a named Ladybird profile
-  --profile-path <path>   Keep localStorage and caches in this directory (not cookies)
+  --profile-path <path>   Keep logins (cookies), localStorage and caches in this directory
   --viewport <WxH>        Page size, 1280x720 by default
   --timeout <ms>          Limit for one action, 30000 by default
   --output-dir <path>     Where screenshots are saved when a filename is given
