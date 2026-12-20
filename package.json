@@ -20,27 +20,22 @@
     "puppeteer",
     "headless"
   ],
-  "engines": {
-    "node": ">=22"
-  },
-  "exports": "./src/index.js",
+  "exports": "./index.js",
   "bin": {
-    "ladybird-mcp": "src/mcp.js",
-    "ladybird-bidi": "src/bidi-launcher.js"
+    "ladybird-mcp": "ladybird-mcp",
+    "ladybird-bidi": "ladybird-bidi"
   },
   "files": [
+    "bb.edn",
+    "index.js",
+    "ladybird-bidi",
+    "ladybird-mcp",
     "src"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1 test/*.test.js"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/server": "^2.6.0",
-    "ws": "^8.23.4",
-    "zod": "^4.6.7"
+    "test": "bb test"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.6.0",
     "playwright-core": "^1.66.1",
     "puppeteer-core": "^26.3.0"
   }

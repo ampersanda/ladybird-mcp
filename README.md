@@ -8,7 +8,7 @@ It uses `ladybird-driver`, the WebDriver server that comes with Ladybird. Unoffi
 ## Requirements
 
 - Ladybird. Tested with 2026.51.1 on macOS (Apple silicon).
-- Node.js 22 or newer.
+- [Babashka](https://babashka.org) 1.13.231 or newer: `brew install borkdude/brew/babashka`.
 
 The driver is looked up in `/Applications/Ladybird.app`, `~/Applications/Ladybird.app` and `PATH`.
 For your own build, such as [gladybird](https://github.com/ampersanda/gladybird), set `LADYBIRD_DRIVER` or pass `--driver`.
@@ -17,15 +17,16 @@ For your own build, such as [gladybird](https://github.com/ampersanda/gladybird)
 
 ```sh
 git clone https://github.com/ampersanda/ladybird-mcp.git
-cd ladybird-mcp && npm install
 ```
+
+There is nothing to build or download: Babashka has everything it needs built in.
 
 ## MCP server
 
 **Claude Code**
 
 ```sh
-claude mcp add ladybird -- node /absolute/path/to/ladybird-mcp/src/mcp.js
+claude mcp add ladybird -- bb /absolute/path/to/ladybird-mcp/ladybird-mcp
 ```
 
 **Other MCP clients**
@@ -34,8 +35,8 @@ claude mcp add ladybird -- node /absolute/path/to/ladybird-mcp/src/mcp.js
 {
   "mcpServers": {
     "ladybird": {
-      "command": "node",
-      "args": ["/absolute/path/to/ladybird-mcp/src/mcp.js"]
+      "command": "bb",
+      "args": ["/absolute/path/to/ladybird-mcp/ladybird-mcp"]
     }
   }
 }
@@ -87,7 +88,8 @@ Frame http://127.0.0.1:8080/frame
 
 ## Playwright and Puppeteer
 
-The `ladybird-bidi` launcher looks like Firefox to both libraries.
+The `ladybird-bidi` launcher looks like Firefox to both libraries. Your script runs on Node.js, the launcher on
+Babashka, so `bb` has to be in `PATH`.
 
 ```sh
 npm install ampersanda/ladybird-mcp playwright-core
@@ -140,19 +142,23 @@ Playwright's `response.text()` can fail because the response body is missing.
 ## Development
 
 ```sh
-npm test
+npm install   # Playwright and Puppeteer, for the tests only
+bb test
 ```
 
-The tests run a real headless Ladybird against a local page: the MCP server through an MCP client, then
-Playwright and Puppeteer.
+The tests run a real headless Ladybird against a local page: the MCP server over stdio, then
+Playwright and Puppeteer, which need Node.js 22 or newer.
 
 | File | |
 |---|---|
-| `src/session.js` | Starts Ladybird, speaks WebDriver BiDi, and fills gaps with WebDriver Classic |
-| `src/browser.js` | Tabs, refs and actions behind the MCP tools |
-| `src/snapshot.js` | Page outline, runs inside the page |
-| `src/mcp.js` | Command line and MCP tools |
-| `src/bidi-launcher.js`, `src/translate.js` | The launcher for Playwright and Puppeteer |
+| `ladybird-mcp`, `ladybird-bidi` | The two programs |
+| `src/ladybird_mcp/session.clj` | Starts Ladybird, speaks WebDriver BiDi, and fills gaps with WebDriver Classic |
+| `src/ladybird_mcp/browser.clj` | Tabs, refs and actions behind the MCP tools |
+| `src/ladybird_mcp/snapshot.js` | Page outline, runs inside the page |
+| `src/ladybird_mcp/cookie_jar.clj` | Logins kept with `--profile-path` |
+| `src/ladybird_mcp/mcp.clj` | Command line, MCP protocol and tools |
+| `src/ladybird_mcp/bidi_launcher.clj`, `src/ladybird_mcp/translate.clj` | The launcher for Playwright and Puppeteer |
+| `index.js` | Tells Node.js scripts where the launcher is |
 
 ## License
 

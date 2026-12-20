@@ -1,14 +1,11 @@
 // Unmodified Playwright and Puppeteer, controlling Ladybird through the launcher.
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import { firefox } from 'playwright-core';
 import puppeteer from 'puppeteer-core';
 import { executablePath } from 'ladybird-mcp';
-import { startFixture } from './fixture.js';
 
-let fixture;
-before(async () => (fixture = await startFixture()));
-after(() => fixture.close());
+const home = process.env.FIXTURE_URL; // from `bb test`
 
 test('Playwright', async () => {
   const browser = await firefox.launch({ channel: 'moz-firefox', executablePath, headless: true });
@@ -16,7 +13,7 @@ test('Playwright', async () => {
     const page = await browser.newPage();
     page.setDefaultTimeout(5000);
     page.on('dialog', dialog => dialog.accept('Ada'));
-    await page.goto(fixture.url);
+    await page.goto(home);
     await page.getByLabel('Name').fill('hello');
     await page.getByRole('button', { name: 'Go' }).click();
     assert.equal(await page.title(), 'hello');
@@ -41,7 +38,7 @@ test('Puppeteer', async () => {
   try {
     const page = await browser.newPage();
     page.on('dialog', dialog => dialog.accept('Ada'));
-    await page.goto(fixture.url);
+    await page.goto(home);
     await page.locator('#name').fill('hello');
     await page.click('button');
     assert.equal(await page.title(), 'hello');
@@ -49,7 +46,7 @@ test('Puppeteer', async () => {
     assert.equal(await page.title(), 'Ada');
     await Promise.all([page.waitForNavigation(), page.click('a')]);
     await page.goBack();
-    assert.equal(page.url(), fixture.url);
+    assert.equal(page.url(), home);
   } finally {
     await browser.close();
   }

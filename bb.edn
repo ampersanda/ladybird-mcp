@@ -1,0 +1,10 @@
+{:paths ["src"]
+ :min-bb-version "1.13.231"
+ :tasks
+ {test {:doc "Drive a real headless Ladybird. Playwright and Puppeteer need npm install first."
+        :extra-paths ["test"]
+        :requires ([clojure.test :as t])
+        :task (let [suites '[ladybird-mcp.cookie-jar-test ladybird-mcp.mcp-test ladybird-mcp.clients-test]]
+                (apply require suites)
+                (let [{:keys [fail error]} (apply t/run-tests suites)]
+                  (System/exit (if (zero? (+ fail error)) 0 1))))}}}

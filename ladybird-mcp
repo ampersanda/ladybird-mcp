@@ -1,0 +1,4 @@
+#!/usr/bin/env bb
+;; Next to bb.edn on purpose: Babashka then uses that one, not one in the directory it is started from.
+(require '[ladybird-mcp.mcp :as mcp])
+(mcp/main *command-line-args*)

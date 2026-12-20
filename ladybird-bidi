@@ -1,0 +1,3 @@
+#!/usr/bin/env bb
+(require '[ladybird-mcp.bidi-launcher :as launcher])
+(launcher/main *command-line-args*)

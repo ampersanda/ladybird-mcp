@@ -1,6 +1,6 @@
 // Runs inside the page. Returns [outline, elements], where `[ref=N]` in the outline is elements[N].
 // The elements come back as BiDi node references, so nothing is left behind in the page.
-export function snapshotPage(maxRefs) {
+function snapshotPage(maxRefs) {
   const ROLES = {
     A: el => el.hasAttribute('href') && 'link',
     ARTICLE: 'article', ASIDE: 'complementary', BUTTON: 'button', DIALOG: 'dialog', FOOTER: 'contentinfo',
