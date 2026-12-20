@@ -1,20 +1,17 @@
 # ladybird-mcp
 
-Control the [Ladybird](https://ladybird.org) browser, headless or with a window, from:
+MCP server for the [Ladybird](https://ladybird.org) browser, headless or headed. Playwright and Puppeteer
+scripts can drive it too.
 
-- **an AI agent**, through an MCP server with tools for navigating, clicking, typing, screenshots and more
-- **your own Playwright or Puppeteer scripts**, unmodified, through a small launcher
-
-It uses `ladybird-driver`, the WebDriver server that ships inside Ladybird, so there is no patched
-browser and no extension. This is an unofficial project, not affiliated with the Ladybird Browser Initiative.
+It uses `ladybird-driver`, the WebDriver server that comes with Ladybird. Unofficial project.
 
 ## Requirements
 
-- Ladybird with `ladybird-driver` inside it. Tested with 2026.51.1 on macOS (Apple silicon).
+- Ladybird. Tested with 2026.51.1 on macOS (Apple silicon).
 - Node.js 22 or newer.
 
 The driver is looked up in `/Applications/Ladybird.app`, `~/Applications/Ladybird.app` and `PATH`.
-For any other location, such as your own build, set `LADYBIRD_DRIVER` or pass `--driver`.
+For your own build, such as [gladybird](https://github.com/ampersanda/gladybird), set `LADYBIRD_DRIVER` or pass `--driver`.
 
 ## Install
 
@@ -44,7 +41,7 @@ claude mcp add ladybird -- node /absolute/path/to/ladybird-mcp/src/mcp.js
 }
 ```
 
-Ladybird starts on the first tool call, with a fresh temporary profile. It is headless unless you pass `--headed`.
+Ladybird starts on the first tool call with a temporary profile, headless unless you pass `--headed`.
 
 | Option | |
 |---|---|
@@ -64,7 +61,7 @@ Ladybird starts on the first tool call, with a fresh temporary profile. It is he
 |---|---|
 | `browser_navigate`, `browser_history` | Open a URL; back, forward, reload |
 | `browser_snapshot` | Outline of the page, with a ref for each element that can be acted on |
-| `browser_click`, `browser_hover`, `browser_type`, `browser_press_key` | Real, trusted input events |
+| `browser_click`, `browser_hover`, `browser_type`, `browser_press_key` | Mouse and keyboard |
 | `browser_select_option`, `browser_file_upload` | Form controls |
 | `browser_handle_dialog` | Answer `alert`, `confirm` and `prompt` |
 | `browser_wait_for` | Wait for text to appear or disappear, or for some seconds |
@@ -90,7 +87,7 @@ Frame http://127.0.0.1:8080/frame
 
 ## Playwright and Puppeteer
 
-`ladybird-bidi` behaves like a Firefox executable, which both libraries can already drive over WebDriver BiDi.
+The `ladybird-bidi` launcher looks like Firefox to both libraries.
 
 ```sh
 npm install ampersanda/ladybird-mcp playwright-core
@@ -107,7 +104,7 @@ await page.screenshot({ path: 'ladybird.png' });
 await browser.close();
 ```
 
-The `moz-firefox` channel is what makes Playwright use BiDi, and it is required. With Puppeteer:
+Playwright needs the `moz-firefox` channel. With Puppeteer:
 
 ```js
 const browser = await puppeteer.launch({ browser: 'firefox', executablePath, headless: true });
@@ -118,22 +115,23 @@ cookies, request interception and screenshots work.
 
 ## Limits
 
-These come from what Ladybird implements today:
+Ladybird does not support these yet:
 
-- **One browser context per browser.** A second `browser.newContext()` fails. Launch another browser for an isolated one.
-- **No PDF export**, and no locale, timezone, user agent or geolocation emulation. Media emulation
-  (`colorScheme` and the like) is ignored with a warning.
-- **Cookies are not saved to a profile** while Ladybird is being automated, so logins do not survive a restart.
-- **Cookies are read from and set for open pages only.** Open a page on the domain first.
-- **Response bodies** may be unavailable in Playwright's `response.text()`.
-- **No isolated worlds.** Playwright's and Puppeteer's helper scripts share the page's JavaScript globals.
-- **Every dialog is reported as an `alert`**, whatever its type. Accepting, dismissing and answering work.
+- **More than one browser context.** A second `browser.newContext()` fails. Launch another browser instead.
+- **PDF export**, and locale, timezone, user agent or geolocation emulation. `colorScheme` and other media
+  emulation is ignored with a warning.
+- **Saving cookies** while it is automated, even with a profile. Logins are lost on restart.
+- **Cookies of pages that are not open.** Open a page on the domain first.
+- **Isolated worlds.** Playwright and Puppeteer helper scripts share the page's JavaScript globals.
+- **Dialog types.** Every dialog is reported as an `alert`. Accepting, dismissing and answering work.
+
+Playwright's `response.text()` can fail because the response body is missing.
 
 ## Security
 
-- The agent gets a real browser. Pages can contain text written to mislead it, so review what it does on sites that matter.
-- `file:` URLs and uploads from outside the working directory are refused without `--allow-files`.
-  This is a guard against accidents, not a sandbox.
+- Pages can contain text written to mislead the agent. Check what it does on sites that matter.
+- Without `--allow-files`, `file:` URLs and uploads from outside the working directory are refused.
+  This guards against accidents. It is not a sandbox.
 - `ladybird-bidi` listens on 127.0.0.1 only, on a random path, and refuses connections from web pages.
 
 ## Development

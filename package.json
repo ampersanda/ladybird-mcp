@@ -1,7 +1,7 @@
 {
   "name": "ladybird-mcp",
   "version": "0.1.0",
-  "description": "MCP server that drives the Ladybird browser, headless or headed, plus a launcher that lets Playwright and Puppeteer control it",
+  "description": "MCP server for the Ladybird browser, headless or headed. Playwright and Puppeteer can drive it too.",
   "type": "module",
   "license": "MIT",
   "author": "Lucky Pradana",
